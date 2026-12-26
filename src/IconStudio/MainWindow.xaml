@@ -1,0 +1,159 @@
+<Window x:Class="IconStudio.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Icon Studio_LAGZERO" Icon="Assets/app.ico"
+        Width="1240" Height="820" MinWidth="980" MinHeight="620" WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Silver}" FontFamily="{StaticResource Body}" FontSize="14"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" AllowDrop="True"
+        DragEnter="OnDrag" DragOver="OnDrag" DragLeave="OnDragLeave" Drop="OnDrop" PreviewKeyDown="OnKey">
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="392"/></Grid.ColumnDefinitions>
+
+    <!-- Kopf -->
+    <DockPanel Grid.ColumnSpan="2" Margin="20,12,20,14" LastChildFill="False">
+      <Image Source="Assets/app.png" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality"/>
+      <StackPanel Margin="12,0,32,0" VerticalAlignment="Center">
+        <TextBlock Text="Icon Studio" FontFamily="{StaticResource Head}" FontSize="21"/>
+        <TextBlock Text="von LAG|ZERØ" FontSize="12" Foreground="{StaticResource Muted}"/>
+      </StackPanel>
+      <Button x:Name="AddButton" Content="Ordner hinzufügen" Click="OnAdd"/>
+      <CheckBox x:Name="SubCheck" Content="Mit allen Unterordnern" Margin="18,0,0,0" VerticalAlignment="Center"
+                ToolTip="Gilt für Ordner, die du ab jetzt hinzufügst oder hineinziehst."/>
+      <CheckBox x:Name="PreviewCheck" Content="Explorer-Vorschau" Margin="24,0,0,0" VerticalAlignment="Center" Checked="OnPreview" Unchecked="OnPreview"
+                ToolTip="Klickst du im Windows-Explorer einen Ordner an, siehst du rechts daneben sofort, was drin ist. Läuft im Infobereich weiter, wenn du dieses Fenster schließt."/>
+      <Button x:Name="AboutButton" DockPanel.Dock="Right" Style="{StaticResource Link}" Content="Hilfe und Info" Click="OnAbout"/>
+    </DockPanel>
+
+    <!-- Ordnerliste -->
+    <Grid Grid.Row="1" Margin="20,0,16,0">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+      <DockPanel x:Name="ListBar" LastChildFill="False" Margin="4,0,0,8" Visibility="Collapsed">
+        <TextBlock x:Name="CountText" Style="{StaticResource H}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+        <Button x:Name="ClearButton" DockPanel.Dock="Right" Style="{StaticResource Link}" Content="Liste leeren" Click="OnClear"/>
+        <Button x:Name="SelectAllButton" DockPanel.Dock="Right" Style="{StaticResource Link}" Content="Alle auswählen" Click="OnSelectAll"/>
+      </DockPanel>
+      <ListBox x:Name="List" Grid.Row="1" SelectionMode="Extended" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Silver}" Visibility="Collapsed"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="OnSelect" AutomationProperties.Name="Ordner">
+        <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel VerticalAlignment="Top"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+        <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+          <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}"/>
+          <Setter Property="ToolTip" Value="{Binding Tip}"/>
+          <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="B" Width="146" Height="174" Margin="0,0,6,6" CornerRadius="6" Background="Transparent" BorderThickness="2" BorderBrush="Transparent">
+              <StackPanel Margin="8,12,8,0" Opacity="{Binding Dim}">
+                <Image Source="{Binding Preview}" Width="92" Height="92" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <TextBlock Text="{Binding Name}" Margin="0,8,0,0" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding Status}" FontSize="12" Margin="0,2,0,0" TextAlignment="Center" Foreground="{Binding StatusBrush}" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource Panel}"/></Trigger>
+              <Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource Raised}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Folder}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate></Setter.Value></Setter>
+        </Style></ListBox.ItemContainerStyle>
+      </ListBox>
+
+      <!-- Start: noch keine Ordner -->
+      <Grid x:Name="Empty" Grid.RowSpan="2">
+        <Rectangle x:Name="DropFrame" RadiusX="10" RadiusY="10" Stroke="#59606C" StrokeThickness="2" StrokeDashArray="6 5"/>
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+          <StackPanel x:Name="Samples" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,30"/>
+          <TextBlock Text="Zieh deine Ordner hierher" FontFamily="{StaticResource Head}" FontSize="28" HorizontalAlignment="Center"/>
+          <TextBlock Text="Du bekommst für jeden Ordner einen Vorschlag. Geändert wird erst etwas, wenn du auf Anwenden klickst."
+                     Foreground="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="430" Margin="0,10,0,22"/>
+          <Button x:Name="EmptyAddButton" Style="{StaticResource Primary}" Content="Ordner auswählen" Height="42" Padding="26,0" HorizontalAlignment="Center" Click="OnAdd"/>
+        </StackPanel>
+      </Grid>
+      <Border x:Name="DropHint" Grid.RowSpan="2" Background="#E61A1C20" BorderBrush="{StaticResource Folder}" BorderThickness="2" CornerRadius="10" Visibility="Collapsed" IsHitTestVisible="False">
+        <TextBlock Text="Loslassen zum Hinzufügen" FontFamily="{StaticResource Head}" FontSize="26" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+    </Grid>
+
+    <!-- Bearbeiten -->
+    <Border Grid.Row="1" Grid.Column="1" Background="{StaticResource Panel}" CornerRadius="8,0,0,8">
+      <Grid>
+        <TextBlock x:Name="NoSelection" Text="Wähle links einen Ordner aus, um Stil und Motiv zu ändern." Foreground="{StaticResource Muted}"
+                   TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" Margin="50,0"/>
+        <DockPanel x:Name="Editor" Visibility="Collapsed">
+          <Grid DockPanel.Dock="Bottom" Margin="20,12,20,16">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Button x:Name="ResetButton" Content="Zurücksetzen" Click="OnReset" ToolTip="Stellt das alte Icon dieses Ordners wieder her."/>
+            <Button x:Name="ApplyButton" Grid.Column="2" Content="Anwenden" Click="OnApply"/>
+          </Grid>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="20,18,14,8">
+              <DockPanel>
+                <Button x:Name="RemoveButton" DockPanel.Dock="Right" Style="{StaticResource Link}" Content="Aus Liste entfernen" Click="OnRemove" VerticalAlignment="Top" Margin="8,-3,-6,0"/>
+                <StackPanel>
+                  <TextBlock x:Name="NameText" FontFamily="{StaticResource Head}" FontSize="19" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock x:Name="ReasonText" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+              </DockPanel>
+
+              <Border x:Name="Stage" Margin="0,14,0,0" CornerRadius="6" Height="196" Background="White">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition/><ColumnDefinition Width="72"/></Grid.ColumnDefinitions>
+                  <StackPanel x:Name="NowBox" VerticalAlignment="Center">
+                    <Image x:Name="NowImage" Width="56" Height="56"/>
+                    <TextBlock x:Name="NowLabel" Text="Jetzt" FontSize="12" HorizontalAlignment="Center" Margin="0,6,0,0" Foreground="#5B616B"/>
+                  </StackPanel>
+                  <Image x:Name="NewImage" Grid.Column="1" Width="160" Height="160"/>
+                  <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                    <Image x:Name="New48" Width="48" Height="48" Margin="0,0,0,10"/>
+                    <Image x:Name="New32" Width="32" Height="32" Margin="0,0,0,10"/>
+                    <Image x:Name="New16" Width="16" Height="16"/>
+                  </StackPanel>
+                </Grid>
+              </Border>
+              <Button x:Name="StageButton" Style="{StaticResource Link}" HorizontalAlignment="Right" Margin="0,2,-6,0" Content="Auf dunklem Grund zeigen" Click="OnStage"/>
+
+              <StackPanel x:Name="Options">
+                <TextBlock Text="Stil" Style="{StaticResource H}" Margin="0,2,0,6"/>
+                <WrapPanel x:Name="StylePanel" Margin="-4,0,-4,0"/>
+                <Button x:Name="StyleAllButton" Style="{StaticResource Link}" HorizontalAlignment="Left" Margin="-6,2,0,0" Content="Diesen Stil für alle Ordner nehmen" Click="OnStyleAll"/>
+
+                <StackPanel x:Name="NumberRow" Orientation="Horizontal" Margin="0,10,0,0">
+                  <TextBlock Text="Bandnummer" VerticalAlignment="Center" Width="104"/>
+                  <TextBox x:Name="NumberBox" Width="70" MaxLength="3" TextChanged="OnNumber" AutomationProperties.Name="Bandnummer"/>
+                </StackPanel>
+
+                <StackPanel x:Name="LabelRow" Orientation="Horizontal" Margin="0,10,0,0">
+                  <TextBlock Text="Beschriftung" VerticalAlignment="Center" Width="104"/>
+                  <TextBox x:Name="LabelBox" Width="170" MaxLength="14" TextChanged="OnLabel" AutomationProperties.Name="Beschriftung"
+                           ToolTip="Steht oben auf dem Icon. Leer lassen für ein Icon ohne Text."/>
+                </StackPanel>
+
+                <TextBlock Text="Motiv" Style="{StaticResource H}" Margin="0,16,0,6"/>
+                <WrapPanel x:Name="MotifPanel" Margin="-4,0,-4,0"/>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                  <Button x:Name="OwnImageButton" Content="Eigenes Bild wählen" FontSize="13" Height="32" Padding="12,0" Margin="0,0,8,0" Click="OnOwnImage"/>
+                  <Button x:Name="AppButton" Content="Programm wählen" FontSize="13" Height="32" Padding="12,0" Click="OnPickApp"/>
+                </StackPanel>
+
+                <StackPanel x:Name="ColorRow">
+                  <TextBlock Text="Farbe" Style="{StaticResource H}" Margin="0,18,0,6"/>
+                  <WrapPanel x:Name="ColorPanel" Margin="-4,0,-4,8"/>
+                </StackPanel>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </Grid>
+    </Border>
+
+    <!-- Fuß -->
+    <DockPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="20,14,20,16">
+      <Button x:Name="ApplyAllButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Auf alle anwenden" Height="40" MinWidth="210" Click="OnApplyAll" IsEnabled="False"/>
+      <Button x:Name="ResetAllButton" DockPanel.Dock="Right" Content="Alle zurücksetzen" Height="40" Margin="0,0,10,0" Click="OnResetAll" IsEnabled="False"/>
+      <StackPanel VerticalAlignment="Center" Margin="4,0,24,0">
+        <TextBlock x:Name="StatusText" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+        <Grid x:Name="ProgressBox" Height="4" Margin="0,7,0,0" Visibility="Collapsed">
+          <Border Background="{StaticResource Raised}" CornerRadius="2"/>
+          <Border x:Name="ProgressBar" Background="{StaticResource Folder}" CornerRadius="2" HorizontalAlignment="Left" Width="0"/>
+        </Grid>
+      </StackPanel>
+    </DockPanel>
+  </Grid>
+</Window>
